@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Renda Extra">
+    <meta name="theme-color" content="#0f172a">
+    <title>Renda Extra Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --indigo: #4f46e5; --indigo-dark: #1e1b4b;
+            --emerald: #059669; --rose: #e11d48; --amber: #d97706;
+            --slate: #0f172a;
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-top: env(safe-area-inset-top, 0px);
+        }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; background: #eef2ff; overscroll-behavior: none; }
+        .app-wrapper { display: flex; flex-direction: column; height: 100dvh; }
+        .header { background: linear-gradient(140deg, #0f172a 0%, #1e1b4b 100%); color: white; padding: 16px 18px 18px; padding-top: calc(var(--safe-top) + 16px); border-radius: 0 0 28px 28px; box-shadow: 0 8px 32px rgba(79,70,229,0.35); flex-shrink: 0; z-index: 40; }
+        .content-area { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+        .tab-page { display: none; padding: 16px 14px; padding-bottom: calc(var(--safe-bottom) + 90px); }
+        .tab-page.active { display: block; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.97); backdrop-filter: blur(20px); border-top: 1px solid #e2e8f0; display: flex; justify-content: space-around; align-items: center; padding: 10px 8px; padding-bottom: calc(var(--safe-bottom) + 10px); z-index: 100; }
+        .nav-tab { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: none; cursor: pointer; padding: 4px; border-radius: 12px; transition: all 0.2s; }
+        .nav-tab .icon-wrap { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: #f1f5f9; transition: all 0.2s; }
+        .nav-tab.active .icon-wrap { background: var(--indigo); box-shadow: 0 4px 12px rgba(79,70,229,0.4); }
+        .nav-tab .nav-label { font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: #94a3b8; transition: color 0.2s; }
+        .nav-tab.active .nav-label { color: var(--indigo); }
+        .nav-tab svg { transition: stroke 0.2s; }
+        .nav-tab.active svg { stroke: white !important; }
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+        .stat-card { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 10px 8px; text-align: center; }
+        .stat-card.accent { background: linear-gradient(135deg, #4f46e5, #7c3aed); border: none; box-shadow: 0 4px 16px rgba(79,70,229,0.4); }
+        .stat-label { font-size: 8px; font-weight: 700; color: rgba(255,255,255,0.55); text-transform: uppercase; letter-spacing: 0.08em; display: block; margin-bottom: 3px; }
+        .stat-value { font-size: 14px; font-weight: 800; }
+        .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .app-title { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+        .app-subtitle { font-size: 10px; color: rgba(255,255,255,0.45); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+        .month-input { background: rgba(255,255,255,0.12); color: white; border: none; outline: none; border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 700; font-family: inherit; }
+        .month-input::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.5; }
+        .white-card { background: white; border-radius: 20px; box-shadow: 0 2px 12px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; overflow: hidden; }
+        .day-row { display: flex; align-items: center; padding: 10px 14px; gap: 10px; background: white; border-bottom: 1px solid #f1f5f9; transition: background 0.15s; }
+        .day-row:last-child { border-bottom: none; }
+        .day-row:active { background: #f8fafc; }
+        .day-num { font-size: 16px; font-weight: 800; line-height: 1; }
+        .day-sig { font-size: 8px; font-weight: 700; color: #94a3b8; text-transform: uppercase; }
+        .day-col { width: 40px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; }
+        .txt-input { flex: 1; min-width: 0; border: none; background: transparent; font-size: 13px; font-weight: 600; font-family: inherit; outline: none; color: #334155; padding: 4px 0; }
+        .txt-input::placeholder { color: #cbd5e1; font-weight: 400; }
+        .money-box { display: flex; align-items: center; background: #f0fdf4; border-radius: 10px; padding: 5px 8px; width: 82px; flex-shrink: 0; }
+        .money-prefix { font-size: 10px; font-weight: 700; color: #10b981; margin-right: 3px; }
+        .money-input { border: none; background: transparent; font-size: 13px; font-weight: 700; color: #059669; font-family: inherit; outline: none; width: 48px; }
+        .money-input::placeholder { color: #a7f3d0; font-weight: 400; }
+        input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; }
+        input[type=number] { -moz-appearance: textfield; }
+        .week-sep { background: linear-gradient(90deg, #eef2ff, #f5f3ff); border-left: 4px solid var(--indigo); padding: 12px 14px; }
+        .week-sep-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+        .week-sep-title { font-size: 10px; font-weight: 800; color: #475569; text-transform: uppercase; letter-spacing: 0.05em; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 8px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+        .week-note-input { width: 100%; background: rgba(255,255,255,0.8); border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; font-size: 11px; font-weight: 600; color: #3730a3; outline: none; font-family: inherit; }
+        .section-title { font-size: 13px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+        .btn-primary { display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--indigo); color: white; border: none; border-radius: 14px; padding: 13px 20px; font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; width: 100%; box-shadow: 0 4px 16px rgba(79,70,229,0.35); transition: transform 0.1s; }
+        .btn-primary:active { transform: scale(0.97); }
+        .service-card { background: white; border-radius: 16px; border: 1px solid #e2e8f0; padding: 14px 16px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); cursor: pointer; transition: all 0.2s; }
+        .service-card:active { transform: scale(0.99); }
+        .service-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+        .service-name { font-size: 15px; font-weight: 800; color: #0f172a; }
+        .service-date { font-size: 10px; font-weight: 700; color: #94a3b8; }
+        .service-client { font-size: 12px; font-weight: 600; color: #64748b; margin-bottom: 6px; }
+        .service-desc { font-size: 11px; color: #94a3b8; font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
+        .service-footer { display: flex; justify-content: space-between; align-items: center; }
+        .service-value { font-size: 16px; font-weight: 800; color: var(--emerald); }
+        .service-status { padding: 3px 10px; border-radius: 999px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .status-pago { background: #dcfce7; color: #166534; }
+        .status-pendente { background: #fef9c3; color: #92400e; }
+        .status-cancelado { background: #fee2e2; color: #991b1b; }
+        .empty-state { text-align: center; padding: 40px 20px; color: #94a3b8; }
+        .empty-state .emoji { font-size: 40px; margin-bottom: 10px; }
+        .empty-state p { font-size: 13px; font-weight: 600; }
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); z-index: 200; display: none; align-items: flex-end; justify-content: center; }
+        .modal-overlay.open { display: flex; }
+        .modal-sheet { background: white; width: 100%; max-height: 90dvh; border-radius: 28px 28px 0 0; overflow-y: auto; padding: 20px 18px; padding-bottom: calc(var(--safe-bottom) + 20px); animation: slideUp 0.3s cubic-bezier(.32,0,.32,1); }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .modal-handle { width: 40px; height: 4px; background: #e2e8f0; border-radius: 999px; margin: 0 auto 18px; }
+        .modal-title { font-size: 18px; font-weight: 800; color: #0f172a; margin-bottom: 18px; }
+        .form-group { margin-bottom: 14px; }
+        .form-label { font-size: 11px; font-weight: 700; color: #475569; text-transform: uppercase; letter-spacing: 0.06em; display: block; margin-bottom: 6px; }
+        .form-input { width: 100%; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; font-family: inherit; outline: none; color: #0f172a; transition: border-color 0.2s; }
+        .form-input:focus { border-color: var(--indigo); background: white; }
+        .form-textarea { min-height: 80px; resize: none; line-height: 1.5; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .select-input { width: 100%; background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-weight: 600; font-family: inherit; outline: none; color: #0f172a; -webkit-appearance: none; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; }
+        .modal-btns { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-cancel { flex: 1; background: #f1f5f9; color: #64748b; border: none; border-radius: 14px; padding: 14px; font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; transition: transform 0.1s; }
+        .btn-cancel:active { transform: scale(0.97); }
+        .btn-confirm { flex: 2; background: var(--indigo); color: white; border: none; border-radius: 14px; padding: 14px; font-size: 13px; font-weight: 800; font-family: inherit; cursor: pointer; box-shadow: 0 4px 16px rgba(79,70,229,0.3); transition: transform 0.1s; }
+        .btn-confirm:active { transform: scale(0.97); }
+        .meta-card { background: white; border-radius: 20px; border: 1px solid #e2e8f0; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(0,0,0,0.05); }
+        .meta-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .meta-name { font-size: 14px; font-weight: 800; color: #0f172a; }
+        .meta-value-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+        .meta-current { font-size: 22px; font-weight: 800; color: var(--indigo); }
+        .meta-target { font-size: 13px; font-weight: 600; color: #94a3b8; }
+        .progress-bar { background: #f1f5f9; border-radius: 999px; height: 8px; overflow: hidden; }
+        .progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--indigo), #7c3aed); transition: width 0.5s cubic-bezier(.32,0,.82,1); }
+        .progress-fill.done { background: linear-gradient(90deg, #059669, #10b981); }
+        .meta-pct { font-size: 11px; font-weight: 700; color: #64748b; margin-top: 6px; text-align: right; }
+        .caixa-summary { background: linear-gradient(135deg, #0f172a, #1e1b4b); color: white; border-radius: 20px; padding: 18px; margin-bottom: 16px; box-shadow: 0 8px 24px rgba(15,23,42,0.3); }
+        .caixa-title { font-size: 10px; font-weight: 800; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+        .caixa-value { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+        .caixa-sub { font-size: 11px; color: rgba(255,255,255,0.5); font-weight: 600; margin-top: 4px; }
+        .caixa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+        .caixa-mini { background: white; border-radius: 16px; padding: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .caixa-mini-label { font-size: 9px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 6px; }
+        .caixa-mini-value { font-size: 18px; font-weight: 800; }
+        .mov-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+        .mov-item:last-child { border-bottom: none; }
+        .mov-icon { width: 38px; height: 38px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 16px; }
+        .mov-info { flex: 1; min-width: 0; }
+        .mov-name { font-size: 13px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .mov-date { font-size: 10px; font-weight: 600; color: #94a3b8; }
+        .mov-value { font-size: 14px; font-weight: 800; flex-shrink: 0; }
+        .btn-delete { background: #fee2e2; color: #e11d48; border: none; border-radius: 10px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit; }
+        .ia-panel { background: linear-gradient(135deg, #1e1b4b, #312e81); color: white; padding: 18px; border-radius: 20px; margin-top: 16px; position: relative; overflow: hidden; box-shadow: 0 8px 24px rgba(79,70,229,0.3); }
+        .ia-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .ia-badge { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.9); padding: 3px 10px; border-radius: 999px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .ia-close { background: none; border: none; color: #a5b4fc; cursor: pointer; font-size: 18px; }
+        .ia-text { font-size: 12px; font-weight: 500; line-height: 1.7; color: rgba(255,255,255,0.9); }
+        .painel-actions { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(255,255,255,0.97); backdrop-filter: blur(20px); border-top: 1px solid #e2e8f0; padding: 10px 16px; padding-bottom: calc(var(--safe-bottom) + 10px); display: flex; gap: 10px; z-index: 100; }
+        .btn-ghost { display: flex; flex-direction: column; align-items: center; gap: 3px; background: #f1f5f9; border: none; border-radius: 14px; padding: 10px 14px; cursor: pointer; transition: transform 0.1s; }
+        .btn-ghost:active { transform: scale(0.95); }
+        .btn-ghost span { font-size: 9px; font-weight: 800; color: #64748b; text-transform: uppercase; }
+        .btn-save-main { flex: 1; background: #0f172a; color: white; border: none; border-radius: 14px; padding: 12px; font-size: 12px; font-weight: 800; font-family: inherit; cursor: pointer; letter-spacing: 0.08em; text-transform: uppercase; box-shadow: 0 4px 16px rgba(15,23,42,0.25); transition: all 0.2s; }
+        .btn-save-main:active { transform: scale(0.97); }
+        @keyframes fadeSlide { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+        .animate-in { animation: fadeSlide 0.25s ease; }
+        .chip-filter { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+        .chip-filter::-webkit-scrollbar { display: none; }
+        .chip { flex-shrink: 0; padding: 6px 14px; border-radius: 999px; font-size: 11px; font-weight: 700; cursor: pointer; border: 1.5px solid #e2e8f0; background: white; color: #64748b; transition: all 0.15s; font-family: inherit; }
+        .chip.active { background: var(--indigo); color: white; border-color: var(--indigo); }
+        .detail-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+        .detail-tag { background: #f1f5f9; color: #64748b; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+        #fab-servico { display: none; position: fixed; bottom: calc(var(--safe-bottom) + 76px); right: 18px; width: 52px; height: 52px; border-radius: 16px; background: var(--indigo); color: white; border: none; cursor: pointer; font-size: 26px; box-shadow: 0 6px 20px rgba(79,70,229,0.45); align-items: center; justify-content: center; z-index: 90; transition: transform 0.1s; }
+        #fab-servico:active { transform: scale(0.93); }
+    </style>
+</head>
+<body>
+<div class="app-wrapper">
+    <header class="header">
+        <div class="header-top">
+            <div>
+                <div class="app-title">Renda Extra 🚀</div>
+                <div class="app-subtitle" id="header-subtitle">Painel de Controle</div>
+            </div>
+            <input type="month" id="mes-referencia" onchange="onMesChange()" class="month-input">
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card"><span class="stat-label">Ganhos</span><span class="stat-value" id="total-entradas" style="color:#34d399;">R$ 0</span></div>
+            <div class="stat-card"><span class="stat-label">Gastos</span><span class="stat-value" id="total-saidas" style="color:#f87171;">R$ 0</span></div>
+            <div class="stat-card accent"><span class="stat-label">Lucro</span><span class="stat-value" id="lucro-total" style="color:white;">R$ 0</span></div>
+        </div>
+    </header>
+
+    <div class="content-area" id="content-area">
+        <!-- ABA PAINEL -->
+        <div id="tab-painel" class="tab-page active">
+            <div class="white-card animate-in"><div id="tabela-corpo"></div></div>
+            <div id="painel-ia" class="ia-panel animate-in" style="display:none;">
+                <div class="ia-header"><span class="ia-badge">✨ Insights IA</span><button class="ia-close" onclick="fecharIA()">✕</button></div>
+                <p class="ia-text" id="conteudo-ia"></p>
+            </div>
+            <div style="height:8px;"></div>
+        </div>
+
+        <!-- ABA SERVIÇOS -->
+        <div id="tab-servicos" class="tab-page">
+            <div class="chip-filter">
+                <button class="chip active" onclick="filtrarServicos('todos',this)">Todos</button>
+                <button class="chip" onclick="filtrarServicos('pago',this)">✅ Pagos</button>
+                <button class="chip" onclick="filtrarServicos('pendente',this)">⏳ Pendentes</button>
+                <button class="chip" onclick="filtrarServicos('cancelado',this)">❌ Cancelados</button>
+            </div>
+            <div id="lista-servicos"></div>
+            <div style="height:80px;"></div>
+        </div>
+
+        <!-- ABA CAIXA -->
+        <div id="tab-caixa" class="tab-page">
+            <div class="caixa-summary">
+                <div class="caixa-title">💰 Saldo em Caixa</div>
+                <div class="caixa-value" id="saldo-caixa">R$ 0</div>
+                <div class="caixa-sub" id="caixa-sub">Painel + Serviços pagos</div>
+            </div>
+            <div class="caixa-grid">
+                <div class="caixa-mini"><div class="caixa-mini-label">Serviços (total)</div><div class="caixa-mini-value" style="color:var(--indigo);" id="total-servicos-valor">R$ 0</div></div>
+                <div class="caixa-mini"><div class="caixa-mini-label">A receber</div><div class="caixa-mini-value" style="color:var(--amber);" id="total-pendente">R$ 0</div></div>
+            </div>
+            <div style="margin-bottom:16px;">
+                <div class="section-title">🎯 Minhas Metas</div>
+                <div id="lista-metas"></div>
+                <button class="btn-primary" onclick="abrirModalMeta()" style="margin-top:8px;">
+                    <svg width="16" height="16" fill="none" stroke="white" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+                    Nova Meta
+                </button>
+            </div>
+            <div class="white-card" style="padding:16px;">
+                <div class="section-title" style="margin-bottom:14px;">📋 Movimentações</div>
+                <div id="lista-movs"></div>
+            </div>
+            <div style="height:80px;"></div>
+        </div>
+    </div>
+
+    <!-- BOTTOM NAV -->
+    <nav class="bottom-nav">
+        <button class="nav-tab active" id="nav-painel" onclick="trocarAba('painel')">
+            <div class="icon-wrap"><svg width="20" height="20" fill="none" stroke="#94a3b8" stroke-width="2.5" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></div>
+            <span class="nav-label">Painel</span>
+        </button>
+        <button class="nav-tab" id="nav-servicos" onclick="trocarAba('servicos')">
+            <div class="icon-wrap"><svg width="20" height="20" fill="none" stroke="#94a3b8" stroke-width="2.5" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/><path d="M9 12h6M9 16h4"/></svg></div>
+            <span class="nav-label">Serviços</span>
+        </button>
+        <button class="nav-tab" id="nav-caixa" onclick="trocarAba('caixa')">
+            <div class="icon-wrap"><svg width="20" height="20" fill="none" stroke="#94a3b8" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></div>
+            <span class="nav-label">Caixa</span>
+        </button>
+    </nav>
+
+    <!-- AÇÕES PAINEL -->
+    <div class="painel-actions" id="painel-actions">
+        <button class="btn-ghost" onclick="analisarComIA()">
+            <svg width="18" height="18" fill="none" stroke="#4f46e5" stroke-width="2.5" viewBox="0 0 24 24"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            <span>IA</span>
+        </button>
+        <button class="btn-save-main" onclick="salvarTudo()">Salvar</button>
+        <button class="btn-ghost" onclick="compartilharRelatorio()">
+            <svg width="18" height="18" fill="none" stroke="#059669" stroke-width="2.5" viewBox="0 0 24 24"><path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6L15.4 6.684m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+            <span>Relatório</span>
+        </button>
+    </div>
+</div>
+
+<!-- FAB -->
+<button id="fab-servico" onclick="abrirModalServico()">+</button>
+
+<!-- MODAL: NOVO SERVIÇO -->
+<div class="modal-overlay" id="modal-servico">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title" id="modal-servico-title">📋 Novo Serviço</div>
+        <input type="hidden" id="servico-edit-id">
+        <div class="form-group">
+            <label class="form-label">Nome do Serviço *</label>
+            <input type="text" id="srv-nome" class="form-input" placeholder="Ex: Edição de vídeo, Design logo...">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Cliente</label>
+            <input type="text" id="srv-cliente" class="form-input" placeholder="Nome do cliente ou empresa">
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Data *</label><input type="date" id="srv-data" class="form-input"></div>
+            <div class="form-group"><label class="form-label">Valor (R$) *</label><input type="number" id="srv-valor" class="form-input" placeholder="0,00"></div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Categoria</label>
+                <select id="srv-categoria" class="select-input">
+                    <option value="Design">🎨 Design</option>
+                    <option value="Vídeo">🎬 Vídeo</option>
+                    <option value="Foto">📷 Foto</option>
+                    <option value="Social Media">📱 Social Media</option>
+                    <option value="Texto">✍️ Texto / Copy</option>
+                    <option value="Dev">💻 Dev / Tech</option>
+                    <option value="Consultoria">🧠 Consultoria</option>
+                    <option value="Outro">📦 Outro</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Status</label>
+                <select id="srv-status" class="select-input">
+                    <option value="pendente">⏳ Pendente</option>
+                    <option value="pago">✅ Pago</option>
+                    <option value="cancelado">❌ Cancelado</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Descrição / Detalhes</label>
+            <textarea id="srv-desc" class="form-input form-textarea" placeholder="Detalhes, entregáveis, observações sobre o serviço..."></textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Horas trabalhadas</label><input type="number" id="srv-horas" class="form-input" placeholder="Ex: 4"></div>
+            <div class="form-group"><label class="form-label">Plataforma</label><input type="text" id="srv-plataforma" class="form-input" placeholder="Workana, 99freelas..."></div>
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="fecharModalServico()">Cancelar</button>
+            <button class="btn-confirm" onclick="salvarServico()">Salvar Serviço</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: DETALHE SERVIÇO -->
+<div class="modal-overlay" id="modal-detalhe">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div id="detalhe-content"></div>
+        <div class="modal-btns" style="margin-top:16px;">
+            <button class="btn-cancel" onclick="fecharModalDetalhe()">Fechar</button>
+            <button class="btn-confirm" onclick="editarServicoAtual()" style="background:#0f172a;box-shadow:none;">✏️ Editar</button>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL: NOVA META -->
+<div class="modal-overlay" id="modal-meta">
+    <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-title">🎯 Nova Meta</div>
+        <div class="form-group"><label class="form-label">Nome da Meta *</label><input type="text" id="meta-nome" class="form-input" placeholder="Ex: Meta mensal, Viagem, Equipamento..."></div>
+        <div class="form-row">
+            <div class="form-group"><label class="form-label">Valor alvo (R$) *</label><input type="number" id="meta-valor" class="form-input" placeholder="1000"></div>
+            <div class="form-group"><label class="form-label">Já tenho (R$)</label><input type="number" id="meta-atual" class="form-input" placeholder="0"></div>
+        </div>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="fecharModalMeta()">Cancelar</button>
+            <button class="btn-confirm" onclick="salvarMeta()">Criar Meta</button>
+        </div>
+    </div>
+</div>
+
+<script>
+let memoriaDados = {}, fechamentosSemanais = {}, servicos = [], metas = [];
+let filtroServico = 'todos', servicoDetalheAtual = null;
+const metaSemanal = 150;
+
+function carregarStorage() {
+    try { memoriaDados = JSON.parse(localStorage.getItem('rendaExtraDados')) || {}; } catch(e) {}
+    try { fechamentosSemanais = JSON.parse(localStorage.getItem('rendaExtraFechamentos')) || {}; } catch(e) {}
+    try { servicos = JSON.parse(localStorage.getItem('rendaExtraServicos')) || []; } catch(e) {}
+    try { metas = JSON.parse(localStorage.getItem('rendaExtraMetas')) || []; } catch(e) {}
+}
+
+function salvarStorage() {
+    try {
+        localStorage.setItem('rendaExtraDados', JSON.stringify(memoriaDados));
+        localStorage.setItem('rendaExtraFechamentos', JSON.stringify(fechamentosSemanais));
+        localStorage.setItem('rendaExtraServicos', JSON.stringify(servicos));
+        localStorage.setItem('rendaExtraMetas', JSON.stringify(metas));
+    } catch(e) {}
+}
+
+const dataHoje = new Date();
+const mesAtualStr = dataHoje.toISOString().substring(0, 7);
+document.getElementById('mes-referencia').value = mesAtualStr;
+document.getElementById('srv-data').value = dataHoje.toISOString().split('T')[0];
+carregarStorage();
+
+// === TABS ===
+function trocarAba(aba) {
+    ['painel','servicos','caixa'].forEach(a => {
+        document.getElementById('tab-'+a).classList.remove('active');
+        document.getElementById('nav-'+a).classList.remove('active');
+    });
+    document.getElementById('tab-'+aba).classList.add('active');
+    document.getElementById('nav-'+aba).classList.add('active');
+    const subtitles = {painel:'Painel de Controle', servicos:'Registro de Serviços', caixa:'Caixa & Metas'};
+    document.getElementById('header-subtitle').innerText = subtitles[aba];
+    document.getElementById('painel-actions').style.display = aba === 'painel' ? 'flex' : 'none';
+    document.getElementById('fab-servico').style.display = aba === 'servicos' ? 'flex' : 'none';
+    if (aba === 'servicos') renderServicos();
+    if (aba === 'caixa') renderCaixa();
+    document.getElementById('content-area').scrollTo(0, 0);
+}
+
+// === PAINEL ===
+function onMesChange() { inicializarTabela(); }
+
+function getDiasNoMes(m) { const [a,ms] = m.split('-').map(Number); return new Date(a, ms, 0).getDate(); }
+function getSiglaDia(dia, m) {
+    const [a,ms] = m.split('-').map(Number);
+    const d = new Date(a, ms-1, dia);
+    return { sigla: ["DOM","SEG","TER","QUA","QUI","SEX","SÁB"][d.getDay()], isFds: d.getDay()===0||d.getDay()===6 };
+}
+
+function inicializarTabela() {
+    const corpo = document.getElementById('tabela-corpo');
+    const mesRef = document.getElementById('mes-referencia').value;
+    corpo.innerHTML = '';
+    for (let i = 1; i <= getDiasNoMes(mesRef); i++) {
+        const diaInfo = getSiglaDia(i, mesRef);
+        const sk = mesRef+'-'+i;
+        const dia = memoriaDados[sk] || {desc:'', entrada:0};
+        const row = document.createElement('div');
+        row.className = 'day-row';
+        row.innerHTML = `
+            <div class="day-col">
+                <span class="day-num" style="color:${diaInfo.isFds?'#f87171':'#0f172a'}">${i}</span>
+                <span class="day-sig">${diaInfo.sigla}</span>
+            </div>
+            <input type="text" value="${(dia.desc||'').replace(/"/g,'&quot;')}" oninput="atualizar('${sk}','desc',this.value)" placeholder="Descreva..." class="txt-input">
+            <div class="money-box">
+                <span class="money-prefix">R$</span>
+                <input type="number" value="${dia.entrada||''}" oninput="atualizar('${sk}','entrada',this.value)" placeholder="0" class="money-input">
+            </div>`;
+        corpo.appendChild(row);
+        if (i % 7 === 0 || i === getDiasNoMes(mesRef)) {
+            const nSem = Math.ceil(i/7);
+            const fk = mesRef+'-sem-'+nSem;
+            const sep = document.createElement('div');
+            sep.className = 'week-sep';
+            sep.innerHTML = `
+                <div class="week-sep-header">
+                    <span class="week-sep-title">Semana ${nSem}</span>
+                    <span id="badge-meta-${nSem}" class="badge" style="background:#fef9c3;color:#92400e;">—</span>
+                </div>
+                <input type="text" value="${(fechamentosSemanais[fk]||'').replace(/"/g,'&quot;')}" oninput="atualizarFechamento('${fk}',this.value)" placeholder="Notas da semana..." class="week-note-input">`;
+            corpo.appendChild(sep);
+        }
+    }
+    calcularTotais();
+}
+
+function atualizar(key, campo, valor) {
+    if (!memoriaDados[key]) memoriaDados[key] = {};
+    memoriaDados[key][campo] = campo === 'desc' ? valor : parseFloat(valor||0);
+    calcularTotais();
+}
+function atualizarFechamento(key, valor) { fechamentosSemanais[key] = valor; }
+
+function calcularTotais() {
+    const mesRef = document.getElementById('mes-referencia').value;
+    let ent = 0, sai = 0, lucrosSem = [0,0,0,0,0,0];
+    Object.keys(memoriaDados).forEach(k => {
+        if (k.startsWith(mesRef+'-') && !k.includes('-sem-')) {
+            const d = memoriaDados[k];
+            const e = parseFloat(d.entrada||0), s = parseFloat(d.gasto||0);
+            ent += e; sai += s;
+            const dn = parseInt(k.split('-').pop());
+            if (!isNaN(dn)) lucrosSem[Math.floor((dn-1)/7)] += (e-s);
+        }
+    });
+    document.getElementById('total-entradas').innerText = 'R$ '+ent.toFixed(0);
+    document.getElementById('total-saidas').innerText = 'R$ '+sai.toFixed(0);
+    document.getElementById('lucro-total').innerText = 'R$ '+(ent-sai).toFixed(0);
+    lucrosSem.forEach((lucro, idx) => {
+        const el = document.getElementById('badge-meta-'+(idx+1));
+        if (!el) return;
+        if (lucro >= metaSemanal) { el.innerText='✓ R$ '+lucro.toFixed(0); el.style.background='#dcfce7'; el.style.color='#166534'; }
+        else { el.innerText='Faltam R$ '+(metaSemanal-lucro).toFixed(0); el.style.background='#fef9c3'; el.style.color='#92400e'; }
+    });
+}
+
+function salvarTudo() {
+    salvarStorage();
+    const btn = document.querySelector('.btn-save-main');
+    const orig = btn.innerText;
+    btn.innerText = '✓ SALVO!'; btn.style.background = '#059669';
+    setTimeout(() => { btn.innerText = orig; btn.style.background = '#0f172a'; }, 1500);
+}
+
+async function analisarComIA() {
+    const painel = document.getElementById('painel-ia'), conteudo = document.getElementById('conteudo-ia');
+    painel.style.display = 'block';
+    conteudo.innerText = '⏳ Analisando seus dados...';
+    const mesRef = document.getElementById('mes-referencia').value;
+    const srvMes = servicos.filter(s => s.data && s.data.startsWith(mesRef));
+    const cats = [...new Set(srvMes.map(s => s.categoria))].join(', ') || 'variados';
+    try {
+        const r = await fetch('https://api.anthropic.com/v1/messages', {
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:300,
+                messages:[{role:'user', content:`Sou freelancer. Em ${mesRef}: ganhos ${document.getElementById('total-entradas').innerText}, lucro ${document.getElementById('lucro-total').innerText}, ${srvMes.length} serviços nas áreas: ${cats}. Dê 2 dicas curtas e práticas para aumentar minha renda. Máximo 80 palavras, em português.`}]
+            })
+        });
+        const data = await r.json();
+        conteudo.innerText = data.content?.[0]?.text || '❌ Sem resposta da IA.';
+    } catch(e) { conteudo.innerText = '❌ Erro de conexão.'; }
+}
+function fecharIA() { document.getElementById('painel-ia').style.display = 'none'; }
+
+function compartilharRelatorio() {
+    const mesRef = document.getElementById('mes-referencia').value;
+    const srvMes = servicos.filter(s => s.data?.startsWith(mesRef));
+    const pago = srvMes.filter(s=>s.status==='pago').reduce((a,s)=>a+parseFloat(s.valor||0),0);
+    const txt = `📊 *RENDA EXTRA — ${mesRef}*\n\n💰 Ganhos: ${document.getElementById('total-entradas').innerText}\n💸 Gastos: ${document.getElementById('total-saidas').innerText}\n✅ Lucro: ${document.getElementById('lucro-total').innerText}\n📋 Serviços: ${srvMes.length} (R$ ${pago.toFixed(2)} recebidos)\n\n🚀 Renda Extra Pro`;
+    if (navigator.share) navigator.share({title:'Relatório',text:txt});
+    else navigator.clipboard.writeText(txt).then(()=>alert('📋 Copiado!')).catch(()=>alert(txt));
+}
+
+// === SERVIÇOS ===
+function abrirModalServico(id=null) {
+    document.getElementById('servico-edit-id').value = id||'';
+    document.getElementById('modal-servico-title').innerText = id ? '✏️ Editar Serviço' : '📋 Novo Serviço';
+    if (id) {
+        const s = servicos.find(x=>x.id==id);
+        if (s) {
+            ['nome','cliente','data','valor','desc','horas','plataforma'].forEach(f => {
+                const el = document.getElementById('srv-'+f);
+                if (el) el.value = s[f] || '';
+            });
+            document.getElementById('srv-categoria').value = s.categoria || 'Outro';
+            document.getElementById('srv-status').value = s.status || 'pendente';
+        }
+    } else {
+        ['nome','cliente','valor','desc','horas','plataforma'].forEach(f => { const el=document.getElementById('srv-'+f); if(el) el.value=''; });
+        document.getElementById('srv-data').value = dataHoje.toISOString().split('T')[0];
+        document.getElementById('srv-status').value = 'pendente';
+        document.getElementById('srv-categoria').value = 'Outro';
+    }
+    fecharModalDetalhe();
+    document.getElementById('modal-servico').classList.add('open');
+}
+function fecharModalServico() { document.getElementById('modal-servico').classList.remove('open'); }
+
+function salvarServico() {
+    const nome = document.getElementById('srv-nome').value.trim();
+    const data = document.getElementById('srv-data').value;
+    if (!nome||!data) { alert('Preencha nome e data.'); return; }
+    const editId = document.getElementById('servico-edit-id').value;
+    const srv = {
+        id: editId || Date.now().toString(), nome, data,
+        valor: parseFloat(document.getElementById('srv-valor').value)||0,
+        cliente: document.getElementById('srv-cliente').value.trim(),
+        categoria: document.getElementById('srv-categoria').value,
+        status: document.getElementById('srv-status').value,
+        desc: document.getElementById('srv-desc').value.trim(),
+        horas: parseFloat(document.getElementById('srv-horas').value)||0,
+        plataforma: document.getElementById('srv-plataforma').value.trim(),
+        criadoEm: editId ? (servicos.find(x=>x.id==editId)?.criadoEm||Date.now()) : Date.now()
+    };
+    if (editId) { const idx=servicos.findIndex(x=>x.id==editId); if(idx>=0) servicos[idx]=srv; else servicos.push(srv); }
+    else servicos.push(srv);
+    salvarStorage(); fecharModalServico(); renderServicos(); renderCaixa();
+}
+
+function filtrarServicos(filtro, btn) {
+    filtroServico = filtro;
+    document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    renderServicos();
+}
+
+function renderServicos() {
+    const lista = document.getElementById('lista-servicos');
+    const mesRef = document.getElementById('mes-referencia').value;
+    let lf = servicos.filter(s=>s.data&&s.data.startsWith(mesRef));
+    if (filtroServico !== 'todos') lf = lf.filter(s=>s.status===filtroServico);
+    lf.sort((a,b)=>b.data.localeCompare(a.data));
+    if (!lf.length) {
+        lista.innerHTML = `<div class="empty-state"><div class="emoji">📋</div><p>Nenhum serviço encontrado este mês</p><p style="margin-top:6px;font-size:11px;">Toque no <strong>+</strong> para adicionar</p></div>`;
+        return;
+    }
+    const scMap = {pago:'status-pago', pendente:'status-pendente', cancelado:'status-cancelado'};
+    const slMap = {pago:'✅ Pago', pendente:'⏳ Pendente', cancelado:'❌ Cancelado'};
+    lista.innerHTML = lf.map(s => {
+        const df = s.data ? new Date(s.data+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}) : '';
+        const hrRate = s.horas > 0 ? ` · R$ ${(s.valor/s.horas).toFixed(0)}/h` : '';
+        return `
+        <div class="service-card animate-in" onclick="abrirDetalhe('${s.id}')">
+            <div class="service-header">
+                <div class="service-name">${s.nome}</div>
+                <div class="service-date">${df}</div>
+            </div>
+            ${s.cliente ? `<div class="service-client">👤 ${s.cliente}</div>` : ''}
+            ${s.desc ? `<div class="service-desc">${s.desc.length>90?s.desc.slice(0,90)+'…':s.desc}</div>` : ''}
+            <div class="detail-row">
+                <span class="detail-tag">${s.categoria}</span>
+                ${s.horas ? `<span class="detail-tag">⏱ ${s.horas}h${hrRate}</span>` : ''}
+                ${s.plataforma ? `<span class="detail-tag">📲 ${s.plataforma}</span>` : ''}
+            </div>
+            <div class="service-footer" style="margin-top:10px;">
+                <span class="service-value">R$ ${parseFloat(s.valor||0).toFixed(2)}</span>
+                <span class="service-status ${scMap[s.status]||'status-pendente'}">${slMap[s.status]||s.status}</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function abrirDetalhe(id) {
+    servicoDetalheAtual = id;
+    const s = servicos.find(x=>x.id==id);
+    if (!s) return;
+    const scMap = {pago:'status-pago', pendente:'status-pendente', cancelado:'status-cancelado'};
+    const slMap = {pago:'✅ Pago', pendente:'⏳ Pendente', cancelado:'❌ Cancelado'};
+    const df = s.data ? new Date(s.data+'T12:00').toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}) : '';
+    const hrInfo = s.horas > 0 ? `<div style="font-size:11px;color:#94a3b8;margin-top:2px;">⏱ ${s.horas}h trabalhadas · R$ ${(s.valor/s.horas).toFixed(2)}/hora</div>` : '';
+    document.getElementById('detalhe-content').innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">
+            <div style="flex:1;padding-right:12px;">
+                <div style="font-size:20px;font-weight:800;color:#0f172a;line-height:1.2;">${s.nome}</div>
+                <div style="font-size:12px;color:#94a3b8;margin-top:4px;">${df}</div>
+            </div>
+            <span class="service-status ${scMap[s.status]||'status-pendente'}" style="flex-shrink:0;">${slMap[s.status]||s.status}</span>
+        </div>
+        <div style="background:#f8fafc;border-radius:16px;padding:16px;margin-bottom:16px;">
+            <div style="font-size:30px;font-weight:800;color:var(--emerald);">R$ ${parseFloat(s.valor||0).toFixed(2)}</div>
+            ${hrInfo}
+        </div>
+        ${s.cliente?`<div style="margin-bottom:12px;"><div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:4px;">Cliente</div><div style="font-size:15px;font-weight:700;color:#0f172a;">👤 ${s.cliente}</div></div>`:''}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+            <span class="detail-tag" style="padding:5px 12px;font-size:11px;">${s.categoria}</span>
+            ${s.plataforma?`<span class="detail-tag" style="padding:5px 12px;font-size:11px;">📲 ${s.plataforma}</span>`:''}
+        </div>
+        ${s.desc?`<div style="margin-bottom:12px;"><div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:6px;">Descrição / Detalhes</div><div style="font-size:13px;color:#334155;line-height:1.6;background:#f8fafc;border-radius:12px;padding:14px;">${s.desc}</div></div>`:''}
+        <div style="display:flex;gap:8px;margin-top:16px;">
+            <button onclick="excluirServico('${s.id}')" class="btn-delete" style="flex:1;">🗑 Excluir</button>
+            <button onclick="mudarStatus('${s.id}')" style="flex:2;background:#eef2ff;color:#4f46e5;border:none;border-radius:10px;padding:10px;font-size:12px;font-weight:800;cursor:pointer;font-family:inherit;">🔄 Mudar Status</button>
+        </div>`;
+    document.getElementById('modal-detalhe').classList.add('open');
+}
+function fecharModalDetalhe() { document.getElementById('modal-detalhe').classList.remove('open'); }
+function editarServicoAtual() { if (servicoDetalheAtual) abrirModalServico(servicoDetalheAtual); }
+function excluirServico(id) {
+    if (!confirm('Excluir este serviço?')) return;
+    servicos = servicos.filter(s=>s.id!=id);
+    salvarStorage(); fecharModalDetalhe(); renderServicos(); renderCaixa();
+}
+function mudarStatus(id) {
+    const s = servicos.find(x=>x.id==id); if (!s) return;
+    const ordem = ['pendente','pago','cancelado'];
+    s.status = ordem[(ordem.indexOf(s.status)+1)%ordem.length];
+    salvarStorage(); fecharModalDetalhe(); renderServicos(); renderCaixa();
+}
+
+// === CAIXA & METAS ===
+function renderCaixa() {
+    const mesRef = document.getElementById('mes-referencia').value;
+    const srvMes = servicos.filter(s=>s.data&&s.data.startsWith(mesRef));
+    const totalSrv = srvMes.reduce((a,s)=>a+parseFloat(s.valor||0),0);
+    const totalPago = srvMes.filter(s=>s.status==='pago').reduce((a,s)=>a+parseFloat(s.valor||0),0);
+    const totalPendente = srvMes.filter(s=>s.status==='pendente').reduce((a,s)=>a+parseFloat(s.valor||0),0);
+    let entTotal = 0;
+    Object.keys(memoriaDados).forEach(k => {
+        if (k.startsWith(mesRef+'-')&&!k.includes('-sem-')) entTotal += parseFloat(memoriaDados[k]?.entrada||0);
+    });
+    const saldo = entTotal + totalPago;
+    document.getElementById('saldo-caixa').innerText = 'R$ '+saldo.toFixed(2);
+    document.getElementById('caixa-sub').innerText = `Painel (R$ ${entTotal.toFixed(0)}) + Serviços pagos (R$ ${totalPago.toFixed(0)})`;
+    document.getElementById('total-servicos-valor').innerText = 'R$ '+totalSrv.toFixed(2);
+    document.getElementById('total-pendente').innerText = 'R$ '+totalPendente.toFixed(2);
+
+    const listaMetas = document.getElementById('lista-metas');
+    if (!metas.length) {
+        listaMetas.innerHTML = `<div class="empty-state" style="padding:20px 0;"><div class="emoji" style="font-size:28px;">🎯</div><p style="font-size:12px;">Nenhuma meta ainda</p></div>`;
+    } else {
+        listaMetas.innerHTML = metas.map((m,idx) => {
+            const pct = Math.min(100, Math.round((parseFloat(m.atual||0)/parseFloat(m.valor))*100));
+            const done = pct >= 100;
+            return `
+            <div class="meta-card animate-in">
+                <div class="meta-header">
+                    <div class="meta-name">${m.nome}</div>
+                    <button onclick="excluirMeta(${idx})" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0;">✕</button>
+                </div>
+                <div class="meta-value-row">
+                    <span class="meta-current">R$ ${parseFloat(m.atual||0).toFixed(0)}</span>
+                    <span class="meta-target">meta: R$ ${parseFloat(m.valor).toFixed(0)}</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill ${done?'done':''}" style="width:${pct}%"></div></div>
+                <div class="meta-pct">${done ? '🎉 Meta atingida!' : pct+'% — Faltam R$ '+(m.valor-parseFloat(m.atual||0)).toFixed(0)}</div>
+                <div style="display:flex;gap:8px;margin-top:12px;">
+                    <input type="number" placeholder="Adicionar valor..." id="meta-add-${idx}"
+                        style="flex:1;background:#f8fafc;border:1.5px solid #e2e8f0;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;outline:none;font-family:inherit;">
+                    <button onclick="adicionarValorMeta(${idx})" style="background:var(--indigo);color:white;border:none;border-radius:10px;padding:9px 16px;font-size:18px;font-weight:800;cursor:pointer;">+</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    const listaMov = document.getElementById('lista-movs');
+    const movs = [];
+    Object.keys(memoriaDados).forEach(k => {
+        if (k.startsWith(mesRef+'-')&&!k.includes('-sem-')) {
+            const d = memoriaDados[k];
+            const dn = parseInt(k.split('-').pop());
+            const e = parseFloat(d.entrada||0);
+            if (e > 0) movs.push({nome:d.desc||`Dia ${dn}`, valor:e, data:`${mesRef}-${String(dn).padStart(2,'0')}`, icon:'💰', cor:'#059669', bg:'#f0fdf4'});
+        }
+    });
+    srvMes.filter(s=>s.status!=='cancelado').forEach(s => {
+        movs.push({nome:s.nome, valor:parseFloat(s.valor||0), data:s.data, icon:'📋', cor:s.status==='pago'?'#4f46e5':'#d97706', bg:s.status==='pago'?'#eef2ff':'#fffbeb', status:s.status});
+    });
+    movs.sort((a,b)=>b.data.localeCompare(a.data));
+    if (!movs.length) {
+        listaMov.innerHTML = `<div style="text-align:center;padding:24px;color:#94a3b8;font-size:13px;font-weight:600;">Sem movimentações este mês</div>`;
+    } else {
+        listaMov.innerHTML = movs.slice(0,25).map(m => {
+            const df = m.data ? new Date(m.data+'T12:00').toLocaleDateString('pt-BR',{day:'2-digit',month:'short'}) : '';
+            const tag = m.status==='pendente' ? ' <span style="font-size:9px;color:#d97706;font-weight:700;">(pendente)</span>' : '';
+            return `<div class="mov-item">
+                <div class="mov-icon" style="background:${m.bg};">${m.icon}</div>
+                <div class="mov-info"><div class="mov-name">${m.nome}${tag}</div><div class="mov-date">${df}</div></div>
+                <div class="mov-value" style="color:${m.cor};">R$ ${m.valor.toFixed(2)}</div>
+            </div>`;
+        }).join('');
+    }
+}
+
+function abrirModalMeta() {
+    ['meta-nome','meta-valor','meta-atual'].forEach(id => document.getElementById(id).value='');
+    document.getElementById('modal-meta').classList.add('open');
+}
+function fecharModalMeta() { document.getElementById('modal-meta').classList.remove('open'); }
+function salvarMeta() {
+    const nome = document.getElementById('meta-nome').value.trim();
+    const valor = parseFloat(document.getElementById('meta-valor').value)||0;
+    const atual = parseFloat(document.getElementById('meta-atual').value)||0;
+    if (!nome||valor<=0) { alert('Preencha nome e valor.'); return; }
+    metas.push({nome, valor, atual});
+    salvarStorage(); fecharModalMeta(); renderCaixa();
+}
+function excluirMeta(idx) {
+    if (!confirm('Excluir esta meta?')) return;
+    metas.splice(idx,1); salvarStorage(); renderCaixa();
+}
+function adicionarValorMeta(idx) {
+    const el = document.getElementById('meta-add-'+idx);
+    const val = parseFloat(el.value)||0;
+    if (val<=0) return;
+    metas[idx].atual = parseFloat(metas[idx].atual||0) + val;
+    el.value = '';
+    salvarStorage(); renderCaixa();
+}
+
+inicializarTabela();
+</script>
+</body>
+</html>
